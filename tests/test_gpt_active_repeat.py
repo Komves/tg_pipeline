@@ -99,6 +99,18 @@ class ExistingCustomerTests(unittest.IsolatedAsyncioTestCase):
         markup = msg.answer.await_args.kwargs["reply_markup"]
         self.assertEqual(markup.inline_keyboard[0][0].url, url)
 
+    def test_installer_buttons_include_only_configured_platforms(self):
+        windows = "https://example.com/GPT-Setup.exe"
+        mac = "https://example.com/GPT.dmg"
+        with patch.dict(os.environ, {"GPT_INSTALLER_URL": windows, "GPT_MAC_INSTALLER_URL": mac}):
+            markup = handler._active_keyboard()
+            buttons = [(row[0].text, row[0].url) for row in markup.inline_keyboard[:-1]]
+            self.assertEqual(buttons, [("Скачать для Windows", windows), ("Скачать для Mac", mac)])
+            self.assertIn(mac, handler._credential_instructions("sample-login", "sample-password"))
+        with patch.dict(os.environ, {"GPT_INSTALLER_URL": windows, "GPT_MAC_INSTALLER_URL": "http://example.com/GPT.dmg"}):
+            markup = handler._active_keyboard()
+            self.assertEqual([row[0].url for row in markup.inline_keyboard[:-1]], [windows])
+
     async def test_preexisting_user_without_escrow_requires_one_explicit_reset(self):
         msg = message()
         reg = SimpleNamespace(register=lambda uid: (app(), False),

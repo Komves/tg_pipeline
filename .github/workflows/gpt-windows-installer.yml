@@ -7,10 +7,14 @@ on:
       - fix/gpt-upgrade-close-running-20261118
     paths:
       - 'ops/gpt_windows_client/**'
+      - '!ops/gpt_windows_client/*_darwin.*'
+      - '!ops/gpt_windows_client/macos/**'
       - '.github/workflows/gpt-windows-installer.yml'
   pull_request:
     paths:
       - 'ops/gpt_windows_client/**'
+      - '!ops/gpt_windows_client/*_darwin.*'
+      - '!ops/gpt_windows_client/macos/**'
       - '.github/workflows/gpt-windows-installer.yml'
   workflow_dispatch:
 
@@ -33,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $src = (Get-Content ops/gpt_windows_client/main.go -Raw) + (Get-Content ops/gpt_windows_client/account_windows.go -Raw)
+          $src = (Get-Content ops/gpt_windows_client/main.go -Raw) + (Get-Content ops/gpt_windows_client/account.go -Raw) + (Get-Content ops/gpt_windows_client/account_windows.go -Raw)
           foreach ($pattern in @('powershell[.]exe','installToLocalAppData','os[.]Executable[(]','CreateShortcut[(]','exec[.]Command[(]installed')) {
             if ($src -match $pattern) { throw "Legacy installer behavior still present: $pattern" }
           }
@@ -45,7 +49,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Push-Location ops/gpt_windows_client
-          gofmt -w main.go account_windows.go
+          gofmt -w main.go account.go account_windows.go
           go vet ./...
           if ($LASTEXITCODE -ne 0) { throw 'go vet failed' }
           New-Item -ItemType Directory -Force dist | Out-Null
@@ -217,6 +221,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = 'gpt-windows-v1.1.4'
+          gh release view $tag --json tagName --jq .tagName
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists. Keep the published installer."
+            return
+          }
           $setup = 'ops/gpt_windows_client/dist/GPT-Setup.exe'
           if (!(Test-Path $setup)) { throw 'No verified installer to release' }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
