@@ -216,12 +216,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'gpt-windows-v1.1.3'
+          $tag = 'gpt-windows-v1.1.4'
           $setup = 'ops/gpt_windows_client/dist/GPT-Setup.exe'
           if (!(Test-Path $setup)) { throw 'No verified installer to release' }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           "$hash  GPT-Setup.exe" | Set-Content -Encoding ascii ops/gpt_windows_client/dist/SHA256SUMS.txt
-          gh release create $tag $setup ops/gpt_windows_client/dist/SHA256SUMS.txt --title 'GPT Windows Setup v1.1.3' --notes 'Standard per-user Windows installer with custom GPT shortcut. Removed self-copy and hidden PowerShell. Scanned with Microsoft Defender and verified on Windows. Unsigned; Windows may show a publisher warning.'
+          gh release create $tag $setup ops/gpt_windows_client/dist/SHA256SUMS.txt --title 'GPT Windows Setup v1.1.4' --notes 'Opens ChatGPT and Telegram Web in separate tabs in the GPT Chrome profile. Scanned with Microsoft Defender and verified on Windows. Unsigned; Windows may show a publisher warning.'
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed' }
 
       - name: Save verified installer build artifact
