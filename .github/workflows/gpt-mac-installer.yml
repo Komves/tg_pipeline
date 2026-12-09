@@ -47,7 +47,7 @@ jobs:
           done
           app=dist/image/GPT.app
           lipo -create dist/bin/gpt-arm64 dist/bin/gpt-amd64 -output "$app/Contents/MacOS/GPT"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/GPT"
+          lipo "$app/Contents/MacOS/GPT" -verify_arch arm64 x86_64
           cp macos/Info.plist "$app/Contents/Info.plist"
           plutil -lint "$app/Contents/Info.plist"
           ln -s /Applications dist/image/Applications
