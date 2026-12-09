@@ -3,7 +3,7 @@
 ; hidden commands, registry autorun, self-copy, service or driver.
 
 #define MyAppName "GPT"
-#define MyAppVersion "1.1.3"
+#define MyAppVersion "1.1.4"
 #define MyAppPublisher "GPT Setup"
 
 [Setup]

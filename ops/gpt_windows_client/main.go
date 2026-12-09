@@ -68,7 +68,8 @@ func openChrome() error {
   "--disable-extensions",
   "--no-first-run",
   "--no-default-browser-check",
-  "https://chatgpt.com/")
+  "https://chatgpt.com/",
+  "https://web.telegram.org/k/")
  if err:=command.Start();err!=nil{return err}
  return command.Process.Release()
 }
