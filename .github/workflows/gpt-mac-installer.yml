@@ -1,6 +1,11 @@
 name: GPT macOS installer
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/gpt-mac-installer.yml'
+      - 'ops/gpt_windows_client/**'
   pull_request:
     paths:
       - 'ops/gpt_windows_client/**'
@@ -108,3 +113,32 @@ jobs:
             ops/gpt_windows_client/dist/GPT.dmg
             ops/gpt_windows_client/dist/SHA256SUMS.txt
           if-no-files-found: error
+
+  publish-test:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GPT-macOS-Test
+      - name: Publish the verified macOS test image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=gpt-macos-v1.0.0-test
+          sha256sum --check SHA256SUMS.txt
+          mv GPT.dmg GPT-macOS-test.dmg
+          sha256sum GPT-macOS-test.dmg > SHA256SUMS.txt
+          if release=$(gh release view "$tag" --json isDraft,isPrerelease,assets); then
+            jq -e '(.isDraft | not) and .isPrerelease and ([.assets[].name] | index("GPT-macOS-test.dmg") != null)' <<< "$release"
+            exit 0
+          fi
+          gh release create "$tag" GPT-macOS-test.dmg SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'GPT for macOS 1.0.0 (test build)' \
+            --notes 'Test build for Apple Silicon and Intel Macs with Google Chrome. The app opens ChatGPT and Telegram Web in a dedicated Chrome profile. The test image has not been notarized by Apple.'

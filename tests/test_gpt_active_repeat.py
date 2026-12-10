@@ -107,9 +107,24 @@ class ExistingCustomerTests(unittest.IsolatedAsyncioTestCase):
             buttons = [(row[0].text, row[0].url) for row in markup.inline_keyboard[:-1]]
             self.assertEqual(buttons, [("Скачать для Windows", windows), ("Скачать для Mac", mac)])
             self.assertIn(mac, handler._credential_instructions("sample-login", "sample-password"))
-        with patch.dict(os.environ, {"GPT_INSTALLER_URL": windows, "GPT_MAC_INSTALLER_URL": "http://example.com/GPT.dmg"}):
+        with patch.dict(os.environ, {"GPT_INSTALLER_URL": windows, "GPT_MAC_INSTALLER_URL": "http://example.com/GPT.dmg", "GPT_MAC_TEST_INSTALLER_URL": ""}):
             markup = handler._active_keyboard()
             self.assertEqual([row[0].url for row in markup.inline_keyboard[:-1]], [windows])
+
+    def test_test_mac_installer_is_labeled_and_is_replaced_by_notarized_build(self):
+        windows = "https://example.com/GPT-Setup.exe"
+        mac_test = "https://example.com/GPT-macOS-test.dmg"
+        mac_signed = "https://example.com/GPT-macOS.dmg"
+        with patch.dict(os.environ, {"GPT_INSTALLER_URL": windows, "GPT_MAC_INSTALLER_URL": "", "GPT_MAC_TEST_INSTALLER_URL": mac_test}):
+            markup = handler._active_keyboard()
+            self.assertEqual([(row[0].text, row[0].url) for row in markup.inline_keyboard[:-1]], [
+                ("Скачать для Windows", windows),
+                ("Скачать для Mac (тестовая версия)", mac_test),
+            ])
+            self.assertIn(mac_test, handler._credential_instructions("sample-login", "sample-password", repeat=True))
+            with patch.dict(os.environ, {"GPT_MAC_INSTALLER_URL": mac_signed}):
+                markup = handler._active_keyboard()
+                self.assertEqual([row[0].url for row in markup.inline_keyboard[:-1]], [windows, mac_signed])
 
     async def test_preexisting_user_without_escrow_requires_one_explicit_reset(self):
         msg = message()

@@ -47,11 +47,10 @@ def _installer_url(env_name: str) -> str:
 
 
 def _installers() -> list[tuple[str, str]]:
-    options = (
-        ("Windows", "GPT_INSTALLER_URL"),
-        ("Mac", "GPT_MAC_INSTALLER_URL"),
-    )
-    return [(label, url) for label, key in options if (url := _installer_url(key))]
+    windows = _installer_url("GPT_INSTALLER_URL")
+    mac = _installer_url("GPT_MAC_INSTALLER_URL")
+    mac_option = ("Mac", mac) if mac else ("Mac (тестовая версия)", _installer_url("GPT_MAC_TEST_INSTALLER_URL"))
+    return [(label, url) for label, url in (("Windows", windows), mac_option) if url]
 
 
 def _installer_links() -> str:
@@ -459,7 +458,7 @@ async def handle_gpt_callback(callback, *, is_admin: bool = False) -> bool:
                     "Затем открой PowerShell и выполни команду:\n"
                     "& \"$env:LOCALAPPDATA\\GPT\\GPT.exe\" --reset\n\n"
                 )
-                if _installer_url("GPT_MAC_INSTALLER_URL"):
+                if _installer_url("GPT_MAC_INSTALLER_URL") or _installer_url("GPT_MAC_TEST_INSTALLER_URL"):
                     instructions += (
                         "На Mac выбери «Выйти из GPT» в меню приложения и открой GPT снова. "
                         "Введи новый пароль, когда приложение покажет окно подключения.\n\n"
