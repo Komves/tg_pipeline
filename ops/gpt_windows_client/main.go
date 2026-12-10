@@ -1,4 +1,4 @@
-// GPT private Chrome launcher for Windows. Installed by a standard installer.
+// GPT launcher with an isolated Chrome profile and authenticated proxy.
 // No self-installation, autorun persistence, scripts or embedded credentials.
 package main
 
@@ -17,13 +17,10 @@ import (
  "net/url"
  "os"
  "os/exec"
- "path/filepath"
  "strconv"
  "strings"
  "sync/atomic"
- "syscall"
  "time"
- "unsafe"
 )
 
 const localAddr = "127.0.0.1:43139"
@@ -37,28 +34,16 @@ type Config struct {
 }
 
 // No secrets or personalized config embedded in the executable.
-// Credentials are protected per Windows user with DPAPI.
+// Each platform provides its own protected credential storage.
 func load() (Config,error) {return loadAccount()}
 
-func notice(message string) {
- title,_:=syscall.UTF16PtrFromString("GPT")
- body,_:=syscall.UTF16PtrFromString(message)
- proc:=syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
- proc.Call(0,uintptr(unsafe.Pointer(body)),uintptr(unsafe.Pointer(title)),0x10)
-}
 
-func openChrome() error {
- candidates:=[]string{
-  filepath.Join(os.Getenv("ProgramFiles"),"Google","Chrome","Application","chrome.exe"),
-  filepath.Join(os.Getenv("ProgramFiles(x86)"),"Google","Chrome","Application","chrome.exe"),
-  filepath.Join(os.Getenv("LOCALAPPDATA"),"Google","Chrome","Application","chrome.exe"),
- }
+func launchChrome(candidates []string, profile string) error {
  path:=""
  for _,candidate:=range candidates{
   if st,err:=os.Stat(candidate);err==nil&&!st.IsDir(){path=candidate;break}
  }
  if path==""{return errors.New("Не найден Google Chrome")}
- profile:=filepath.Join(os.Getenv("LOCALAPPDATA"),"GPT","ChromeProfile")
  if err:=os.MkdirAll(profile,0700);err!=nil{return err}
  command:=exec.Command(path,
   "--user-data-dir="+profile,
@@ -180,10 +165,10 @@ func(p *Proxy) connect(w http.ResponseWriter,r *http.Request){
 }
 
 func main(){
- // Installation and shortcut creation are performed by Inno Setup.
  // This process only opens Chrome through the user's explicitly
  // configured GPT proxy; it never installs or copies itself.
  config,err:=load()
+ if errors.Is(err, errPromptCancelled){return}
  if err!=nil{notice("Не удалось подключиться: "+err.Error());return}
  p:=newProxy(config)
  listener,err:=net.Listen("tcp",localAddr)
@@ -204,5 +189,5 @@ func main(){
  server:=&http.Server{Handler:p,ReadHeaderTimeout:15*time.Second,IdleTimeout:60*time.Second}
  go func(){_=server.Serve(listener)}()
  if err=openChrome();err!=nil{notice(err.Error());_=server.Close();return}
- select{}
+ runApp()
 }

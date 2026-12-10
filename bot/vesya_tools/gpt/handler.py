@@ -37,24 +37,34 @@ def _payment_text() -> str:
     return base + "Реквизиты:\n" + details[:700] + "\n\nПосле оплаты загрузи банковскую квитанцию PDF или фото."
 
 
-def _installer_url() -> str:
+def _installer_url(env_name: str) -> str:
     """Return only a valid HTTPS download URL, never an unchecked relative link."""
-    raw = (os.getenv("GPT_INSTALLER_URL") or "").strip()
+    raw = (os.getenv(env_name) or "").strip()
     url = urlsplit(raw)
     if url.scheme != "https" or not url.hostname or url.username or url.password:
         return ""
     return raw
 
 
+def _installers() -> list[tuple[str, str]]:
+    windows = _installer_url("GPT_INSTALLER_URL")
+    mac = _installer_url("GPT_MAC_INSTALLER_URL")
+    mac_option = ("Mac", mac) if mac else ("Mac (тестовая версия)", _installer_url("GPT_MAC_TEST_INSTALLER_URL"))
+    return [(label, url) for label, url in (("Windows", windows), mac_option) if url]
+
+
+def _installer_links() -> str:
+    return "".join(f"Скачать для {label}:\n{url}\n\n" for label, url in _installers())
+
+
 def _active_keyboard() -> InlineKeyboardMarkup:
-    """Existing customer can download the app or explicitly reset lost credentials."""
-    rows = []
-    url = _installer_url()
-    if url:
-        rows.append([InlineKeyboardButton(text="Скачать установщик GPT", url=url)])
+    """Offer released installers and explicit password recovery."""
+    rows = [
+        [InlineKeyboardButton(text=f"Скачать для {label}", url=url)]
+        for label, url in _installers()
+    ]
     rows.append([InlineKeyboardButton(text="Получить новый пароль GPT", callback_data="gpt:reset")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
-
 
 def _reset_confirmation_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
@@ -114,20 +124,17 @@ async def _notify_owner(bot, text: str, reply_markup=None):
 
 
 def _credential_instructions(login: str, password: str, *, repeat: bool = False) -> str:
-    """Send identical, valid connection details without changing the password."""
-    url = _installer_url()
+    """Send identical, valid connection details without changing the account."""
     return (
         ("GPT уже подключён. Повторная оплата не нужна.\n\n" if repeat
          else "Индивидуальное подключение GPT создано.\n\n")
         + f"Логин: {login}\nПароль: {password}\n\n"
-        + (f"Скачать GPT-Setup.exe:\n{url}\n\n"
-           if url else "Установщик пока не опубликован.\n\n")
-        + "Запусти GPT-Setup.exe и установи программу. Затем открой ярлык GPT, "
-          "введи логин и пароль один раз. Программа использует отдельный профиль Chrome. "
-          "При следующих запусках используй ярлык GPT.\n\n"
+        + (_installer_links() or "Установщик пока не опубликован.\n\n")
+        + "Выбери установщик для своего компьютера. После установки открой GPT "
+          "и введи логин и пароль. Программа использует отдельный профиль Chrome. "
+          "При следующих запусках открывай приложение GPT.\n\n"
           "Не пересылай пароль другим людям."
     )
-
 
 async def _send_active_details(message, app, reg):
     """Send the SAME active password if it was securely saved at issue time."""
@@ -166,11 +173,10 @@ async def _send_active_details(message, app, reg):
 
     # Account was issued before we started securely escrowing credentials.
     # Never silently rotate: that would disrupt existing Windows installations.
-    url = _installer_url()
     await message.answer(
         "GPT уже подключён. Повторная оплата не нужна.\n\n"
         f"Твой логин: {login}\n\n"
-        + (f"Скачать GPT-Setup.exe:\n{url}\n\n" if url else "")
+        + _installer_links()
         + "Этот аккаунт создан до внедрения повторной выдачи пароля. "
           "Прежний пароль зашифрованным способом не сохранялся, поэтому "
           "вернуть его из хеша невозможно. Один раз нажми «Получить новый пароль GPT»: "
@@ -212,9 +218,9 @@ async def _provision(message, uid: int, *, owner_approved: bool = False):
         # Owner callback runs in the OWNER chat, but credentials must go
         # exclusively to the client's private Telegram ID.
         if owner_approved:
-            await message.bot.send_message(uid, instructions)
+            await message.bot.send_message(uid, instructions, reply_markup=_active_keyboard())
         else:
-            await message.answer(instructions)
+            await message.answer(instructions, reply_markup=_active_keyboard())
         reg.note_provisioned(uid, login)
         try:
             await _notify_owner(
@@ -443,16 +449,23 @@ async def handle_gpt_callback(callback, *, is_admin: bool = False) -> bool:
                     raise ValueError("Unexpected password rotation response")
                 # Make subsequent /gpt requests return this exact password.
                 registry().save_credential(uid, login, password)
-                await callback.message.answer(
+                instructions = (
                     f"Новый пароль GPT для {login}:\n{password}\n\n"
                     "Старый пароль больше не действует.\n\n"
-                    "Если GPT ещё не установлен, запусти GPT-Setup.exe, затем ярлык GPT "
-                    "и введи новый пароль.\n\n"
-                    "Если GPT уже работал на компьютере: перезагрузи Windows "
-                    "(чтобы закрыть старый прокси), затем открой PowerShell "
-                    "и выполни команду:\n"
+                    "Для первой установки выбери пакет под свой компьютер, "
+                    "открой приложение GPT и введи новый пароль.\n\n"
+                    "Если GPT уже работает на Windows, перезагрузи компьютер. "
+                    "Затем открой PowerShell и выполни команду:\n"
                     "& \"$env:LOCALAPPDATA\\GPT\\GPT.exe\" --reset\n\n"
-                    "Введи логин и новый пароль. Не пересылай их посторонним."
+                )
+                if _installer_url("GPT_MAC_INSTALLER_URL") or _installer_url("GPT_MAC_TEST_INSTALLER_URL"):
+                    instructions += (
+                        "На Mac выбери «Выйти из GPT» в меню приложения и открой GPT снова. "
+                        "Введи новый пароль, когда приложение покажет окно подключения.\n\n"
+                    )
+                await callback.message.answer(
+                    instructions + "Не пересылай пароль посторонним.",
+                    reply_markup=_active_keyboard(),
                 )
         except Exception:
             LOG.warning("GPT password recovery failed; no credentials logged")

@@ -1,30 +1,19 @@
 package main
 
 import (
- "bufio"
- "crypto/tls"
- "encoding/base64"
  "encoding/json"
  "errors"
  "fmt"
- "io"
- "net"
- "net/http"
  "os"
  "path/filepath"
  "strings"
  "syscall"
- "time"
  "unsafe"
 )
 
 // The public GPT.exe has no account credentials. The customer enters the
 // login/password supplied privately by Vesya once. Windows DPAPI protects
 // account.dat for this Windows user on this machine.
-type account struct {
- Username string `json:"username"`
- Password string `json:"password"`
-}
 type dataBlob struct {
  Size uint32
  Data *byte
@@ -58,13 +47,6 @@ func localDir()(string,error){
  return base,nil
 }
 func accountFile(base string)string{return filepath.Join(base,"account.dat")}
-func validAccount(a account)bool{
- if len(a.Username)!=20||!strings.HasPrefix(a.Username,"gpt_"){return false}
- for _,r:=range a.Username[4:]{
-  if !strings.ContainsRune("0123456789abcdef",r){return false}
- }
- return len(a.Password)>=16&&len(a.Password)<=256&&!strings.ContainsAny(a.Password,"\r\n")
-}
 func readAccount(base string)(account,error){
  var a account
  data,err:=os.ReadFile(accountFile(base));if err!=nil{return a,err}
@@ -112,27 +94,8 @@ func promptAccount()(account,error){
  if !validAccount(a){return a,errors.New("Проверь логин gpt_... и пароль из сообщения Веси")}
  return a,nil
 }
-func verifyAccount(a account)error{
- dialer:=&net.Dialer{Timeout:8*time.Second}
- connection,err:=tls.DialWithDialer(dialer,"tcp",net.JoinHostPort("ru.paruslegal.ru","4454"),
-  &tls.Config{ServerName:"ru.paruslegal.ru",MinVersion:tls.VersionTLS12})
- if err!=nil{return errors.New("Сервер GPT не отвечает")}
- defer connection.Close()
- _=connection.SetDeadline(time.Now().Add(12*time.Second))
- authorization:=base64.StdEncoding.EncodeToString([]byte(a.Username+":"+a.Password))
- request:=fmt.Sprintf("CONNECT chatgpt.com:443 HTTP/1.1\r\nHost: chatgpt.com:443\r\nProxy-Authorization: Basic %s\r\n\r\n",authorization)
- if _,err=io.WriteString(connection,request);err!=nil{return errors.New("Нет связи с прокси GPT")}
- response,err:=http.ReadResponse(bufio.NewReader(connection),&http.Request{Method:http.MethodConnect})
- if err!=nil{return errors.New("Нет ответа от прокси GPT")}
- defer response.Body.Close()
- switch response.StatusCode{
- case 200:return nil
- case 407:return errors.New("Логин или пароль не принят либо доступ отключён. Сверь данные с сообщением Веси")
- default:return fmt.Errorf("Прокси GPT не разрешил подключение (HTTP %d)",response.StatusCode)
- }
-}
 func loadAccount()(Config,error){
- c:=Config{Host:"ru.paruslegal.ru",Port:4454}
+ c:=Config{Host:upstreamHost,Port:upstreamPort}
  base,err:=localDir();if err!=nil{return c,err}
  // Only an explicit --reset drops a saved credential. Installation does not.
  if len(os.Args)>1 && os.Args[1]=="--reset" {
@@ -151,3 +114,22 @@ func loadAccount()(Config,error){
 
 // Setup.exe handles installation, shortcuts and uninstall.
 // The launcher never copies itself or calls PowerShell.
+
+func notice(message string) {
+ title,_:=syscall.UTF16PtrFromString("GPT")
+ body,_:=syscall.UTF16PtrFromString(message)
+ proc:=syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
+ proc.Call(0,uintptr(unsafe.Pointer(body)),uintptr(unsafe.Pointer(title)),0x10)
+}
+
+func openChrome() error {
+ candidates:=[]string{
+  filepath.Join(os.Getenv("ProgramFiles"),"Google","Chrome","Application","chrome.exe"),
+  filepath.Join(os.Getenv("ProgramFiles(x86)"),"Google","Chrome","Application","chrome.exe"),
+  filepath.Join(os.Getenv("LOCALAPPDATA"),"Google","Chrome","Application","chrome.exe"),
+ }
+ profile:=filepath.Join(os.Getenv("LOCALAPPDATA"),"GPT","ChromeProfile")
+ return launchChrome(candidates, profile)
+}
+
+func runApp(){select{}}
