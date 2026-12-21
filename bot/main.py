@@ -1,5 +1,6 @@
 # bot/main.py (aiogram canonical sender; Telethon ingest-only via modules)
 from __future__ import annotations
+from vesya_models import model_config_summary, response_options
 import asyncio
 import os
 import time
@@ -469,7 +470,7 @@ def _translate_bidirectional(text: str, lang_a: str, lang_b: str) -> str:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_DIALOG_MODEL", "gpt-6-luna")),
             input=[
                 {
                     "role": "system",
@@ -691,7 +692,7 @@ def _ocr_image_bytes(img_bytes: bytes, *, filename: str = "image") -> str:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=os.getenv("V_VISION_MODEL", os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini")),
+            **response_options(os.getenv("V_VISION_MODEL", os.getenv("V_DIALOG_MODEL", "gpt-6-luna"))),
             input=[
                 {
                     "role": "system",
@@ -788,8 +789,8 @@ DEFAULT_NEWS_LIMIT = int(os.getenv("NEWS_LIMIT", "10"))
 
 BRAVE_SEARCH_API_KEY = (os.getenv("BRAVE_SEARCH_API_KEY") or "").strip()
 
-VOICE_STT_MODEL = os.getenv("V_VOICE_STT_MODEL", "gpt-4o-mini-transcribe")
-VOICE_TTS_MODEL = os.getenv("V_VOICE_TTS_MODEL", "gpt-4o-mini-tts")
+VOICE_STT_MODEL = os.getenv("V_VOICE_STT_MODEL", "gpt-transcribe")
+
 VOICE_TTS_VOICE = os.getenv("V_VOICE_TTS_VOICE", "verse")
 
 ELEVENLABS_VOICE_ID = os.getenv(
@@ -1358,7 +1359,7 @@ def _make_beauty_caption(user_text: str, item: dict, chat_id: int = 0, user_id: 
         )
 
         resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_DIALOG_MODEL", "gpt-6-luna")),
             input=[
                 {
                     "role": "system",
@@ -2241,7 +2242,7 @@ async def _run_translate_factcheck_for_message(message: Message, user_text: str,
         translation = chatgpt_dialog.translate_to_ru(check_text)
 
         claims_resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -2356,7 +2357,7 @@ async def _run_translate_factcheck_for_message(message: Message, user_text: str,
             })
 
         verify_resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -3064,7 +3065,7 @@ async def _run_url_read_for_message(message: Message, url: str, user_request: st
 
         client = OpenAI()
         resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_DIALOG_MODEL", "gpt-6-luna")),
             input=[
                 {
                     "role": "system",
@@ -3172,7 +3173,7 @@ async def _run_web_search_for_message(message: Message, query: str) -> None:
 
         client = OpenAI()
         resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -3263,7 +3264,7 @@ async def _run_web_search_for_message(message: Message, query: str) -> None:
 
         if is_forecast_query and answer and len(valid_sources) >= 1:
             forecast_resp = client.responses.create(
-                model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+                **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
                 input=[
                     {
                         "role": "system",
@@ -3693,7 +3694,7 @@ async def _run_research_count_for_message(message: Message, query: str) -> None:
         client = OpenAI()
 
         plan_resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -3805,7 +3806,7 @@ async def _run_research_count_for_message(message: Message, query: str) -> None:
             enriched.append(y)
 
         extract_resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -3874,7 +3875,7 @@ async def _run_research_count_for_message(message: Message, query: str) -> None:
 
         try:
             aggregate_extract_resp = client.responses.create(
-                model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+                **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
                 input=[
                     {
                         "role": "system",
@@ -4018,7 +4019,7 @@ async def _run_research_aggregate_for_message(message: Message, query: str) -> N
         client = OpenAI()
 
         plan_resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -4132,7 +4133,7 @@ async def _run_research_aggregate_for_message(message: Message, query: str) -> N
             enriched.append(y)
 
         extract_resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -5213,7 +5214,7 @@ def _extract_manual_youtube_query(text: str) -> str | None:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+            **response_options(os.getenv("V_DIALOG_MODEL", "gpt-6-luna")),
             input=[
                 {
                     "role": "system",
@@ -7356,6 +7357,7 @@ async def _gmail_poll_once() -> None:
 
 async def main() -> None:
     _log("starting aiogram polling")
+    print("[models] " + json.dumps(model_config_summary(), sort_keys=True), flush=True)
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(ingest24_loop(bot))
     asyncio.create_task(gmail_poll_loop())

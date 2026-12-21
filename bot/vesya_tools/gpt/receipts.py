@@ -1,4 +1,5 @@
 """Receipt extraction; no payment is 'confirmed' until owner reconciles bank account."""
+from vesya_models import chat_options
 import asyncio
 import base64
 import hashlib
@@ -24,9 +25,9 @@ def _extract_sync(raw: bytes, filename: str, mime: str) -> dict:
         raise ValueError("Unsupported image")
     uri = "data:" + media + ";base64," + base64.b64encode(image).decode("ascii")
     response = OpenAI().chat.completions.create(
-        model=os.getenv("GPT_RECEIPT_MODEL", "gpt-4o-mini"),
+        **chat_options(os.getenv("GPT_RECEIPT_MODEL", "gpt-6-luna")),
         temperature=0,
-        max_tokens=450,
+        max_completion_tokens=450,
         messages=[
             {"role": "system", "content": "Extract literally visible bank receipt fields. Return ONLY JSON."},
             {"role": "user", "content": [

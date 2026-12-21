@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import base64
 import json
@@ -119,7 +120,7 @@ def extract_layout_from_image(img_bytes: bytes) -> Dict[str, Any]:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=os.getenv("V_VISION_MODEL", os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini")),
+            **response_options(os.getenv("V_VISION_MODEL", os.getenv("V_DIALOG_MODEL", "gpt-6-luna"))),
             input=[
                 {
                     "role": "system",

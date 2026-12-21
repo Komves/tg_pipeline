@@ -1,5 +1,6 @@
 # bot/news_digest.py
 from __future__ import annotations
+from vesya_models import response_options
 
 import os
 import re
@@ -26,7 +27,7 @@ NEWS_SEEN_TSV = DATA_DIR / "news_seen.tsv"
 RETENTION_DAYS = int(os.getenv("NEWS_RETENTION_DAYS", "3"))
 
 # ===== OpenAI =====
-DEFAULT_MODEL = os.getenv("NEWS_OPENAI_MODEL", os.getenv("C_OPENAI_MODEL", "gpt-5"))
+DEFAULT_MODEL = os.getenv("NEWS_OPENAI_MODEL", os.getenv("C_OPENAI_MODEL", "gpt-6-luna"))
 MAX_TRIES = int(os.getenv("NEWS_OPENAI_TRIES", "2"))
 SLEEP_BETWEEN_TRIES_SEC = float(os.getenv("NEWS_OPENAI_RETRY_SLEEP", "1.0"))
 
@@ -248,7 +249,7 @@ def _call_openai(posts: List[Dict[str, str]], limit: int) -> List[dict]:
     prompt = _build_prompt(posts, limit)
 
     resp = client.responses.create(
-        model=DEFAULT_MODEL,
+        **response_options(DEFAULT_MODEL),
         input=[{"role": "user", "content": prompt}],
     )
 

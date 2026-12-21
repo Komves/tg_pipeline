@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import json
 import os
@@ -10,7 +11,7 @@ from openai import OpenAI
 
 
 BRAVE_SEARCH_API_KEY = (os.getenv("BRAVE_SEARCH_API_KEY") or "").strip()
-MODEL = os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini")
+MODEL = os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")
 
 
 def _compact(text: str) -> str:
@@ -139,7 +140,7 @@ def clarify_electronics_requirements(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=MODEL,
+            **response_options(MODEL),
             input=[
                 {
                     "role": "system",
@@ -283,7 +284,7 @@ def plan_electronics_research(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=MODEL,
+            **response_options(MODEL),
             input=[
                 {
                     "role": "system",
@@ -463,7 +464,7 @@ def build_electronics_report(
     sources_text = "\n".join(source_lines)
 
     resp = client.responses.create(
-        model=MODEL,
+        **response_options(MODEL),
         input=[
             {
                 "role": "system",

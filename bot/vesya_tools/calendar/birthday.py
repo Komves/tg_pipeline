@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import asyncio
 import html
@@ -41,7 +42,7 @@ def _generate_wish_sync(name: str, group_title: str) -> str:
     from openai import OpenAI
     import persona
 
-    model = os.getenv("V_BIRTHDAY_MODEL") or os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini")
+    model = os.getenv("V_BIRTHDAY_MODEL") or os.getenv("V_DIALOG_MODEL", "gpt-6-luna")
     instruction = (
         "Напиши ровно 1–2 коротких предложения с оригинальным поздравительным "
         "пожеланием для дня рождения в групповой беседе Telegram. "
@@ -53,7 +54,7 @@ def _generate_wish_sync(name: str, group_title: str) -> str:
     )
     context = f"Имя именинника: {name}. Группа: {group_title}."
     result = OpenAI().responses.create(
-        model=model,
+        **response_options(model),
         input=[
             {"role": "system", "content": getattr(persona, "_SYSTEM_PROMPT", "") + "\n" + instruction},
             {"role": "user", "content": context},

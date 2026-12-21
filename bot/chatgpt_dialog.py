@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import base64
 import json
@@ -33,7 +34,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DIALOG_TTL_SEC = int(os.getenv("V_DIALOG_TTL_SEC", os.getenv("DIALOG_TTL_SEC", "3600")))
 DIALOG_MAX_TURNS = int(os.getenv("V_DIALOG_MAX_TURNS", os.getenv("DIALOG_MAX_TURNS", "30")))
 
-DIALOG_MODEL = os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini")
+DIALOG_MODEL = os.getenv("V_DIALOG_MODEL", "gpt-6-luna")
 VISION_MODEL = os.getenv("V_VISION_MODEL", DIALOG_MODEL)
 
 DEBUG_DIALOG = (os.getenv("V_DIALOG_DEBUG", os.getenv("DEBUG_DIALOG", "0")) or "").strip().lower() in {
@@ -219,7 +220,7 @@ def translate_to_ru(text: str) -> str:
     try:
         client = OpenAI()
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {"role": "system", "content": "Переведи на русский естественно. Верни только перевод, без пояснений."},
                 {"role": "user", "content": t},
@@ -300,7 +301,7 @@ def _try_same_language_reply(chat_id: int, user_id: int, user_text: str) -> str:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -787,7 +788,7 @@ def _conversation_reply(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {"role": "system", "content": system},
                 *hist,
@@ -890,7 +891,7 @@ def semantic_route(user_text: str, *, route_context: str = "") -> Optional[dict]
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -1181,7 +1182,7 @@ def classify_beauty_followup(user_text: str) -> bool:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -1366,7 +1367,7 @@ def _conversation_reply(chat_id: int, user_id: int, user_text: str) -> str:
     try:
         client = OpenAI()
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[{"role": "system", "content": system}, *hist],
         )
 
@@ -1413,7 +1414,7 @@ def polish_research_reply(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -1699,7 +1700,7 @@ def decide(chat_id: int, user_id: int, user_text: str) -> DialogDecision:
         try:
             client = OpenAI()
             resp = client.responses.create(
-                model=DIALOG_MODEL,
+                **response_options(DIALOG_MODEL),
                 input=[
                     {
                         "role": "system",
@@ -1785,7 +1786,7 @@ def decide(chat_id: int, user_id: int, user_text: str) -> DialogDecision:
 
     try:
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[{"role": "system", "content": _SYSTEM_PROMPT}, *hist],
         )
         out = _extract_text(resp)
@@ -1888,7 +1889,7 @@ def meme_should_send(img_bytes: bytes, caption: str = "", src: str = "") -> bool
         )
         
         resp = client.responses.create(
-            model=VISION_MODEL,
+            **response_options(VISION_MODEL),
             input=[
                 {"role": "system", "content": "Верни только валидный JSON без пояснений."},
                 {
@@ -1940,7 +1941,7 @@ def image_react(chat_id: int, user_id: int, caption: str, img_bytes: bytes) -> O
         )
 
         resp = client.responses.create(
-            model=VISION_MODEL,
+            **response_options(VISION_MODEL),
             input=[
                 {"role": "system", "content": "Return JSON only"},
                 {
@@ -2108,7 +2109,7 @@ def describe_or_compare_photo(text: str, img_bytes: bytes) -> Optional[DialogDec
             )
         
         resp = client.responses.create(
-            model=VISION_MODEL,
+            **response_options(VISION_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2175,7 +2176,7 @@ def comment_text_object(user_text: str, object_text: str) -> Optional[DialogDeci
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2302,7 +2303,7 @@ def semantic_dialog_continuity(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2351,7 +2352,7 @@ def _confirm_parus_monitor_intent(current: str, topic_data: dict) -> bool:
     try:
         previous_monitor = topic_data.get("type") == "parus_monitor"
         resp = OpenAI().responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2444,7 +2445,7 @@ def semantic_context_route(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2563,7 +2564,7 @@ def semantic_needs_next_object(
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2633,7 +2634,7 @@ def analyze_document_text(user_text: str, filename: str, doc_text: str) -> Dialo
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -2697,7 +2698,7 @@ def continue_topic_discussion(user_text: str, topic: dict) -> Optional[DialogDec
         topic_text = json.dumps(topic, ensure_ascii=False)[:7000]
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2749,7 +2750,7 @@ def transcribe_audio_bytes(audio_bytes: bytes) -> str:
 
             client = OpenAI()
             r = client.audio.transcriptions.create(
-                model=os.getenv("V_TRANSCRIBE_MODEL", "whisper-1"),
+                model=os.getenv("V_TRANSCRIBE_MODEL", "gpt-transcribe"),
                 file=open(f.name, "rb"),
             )
 
@@ -2878,7 +2879,7 @@ def describe_video_frames(
             })
 
         resp = client.responses.create(
-            model=VISION_MODEL,
+            **response_options(VISION_MODEL),
             input=[
                 {
                     "role": "system",
@@ -2945,7 +2946,7 @@ def detect_beauty_intent(text: str) -> bool:
         client = OpenAI()
 
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {
                     "role": "system",
@@ -3089,7 +3090,7 @@ def classify_beauty_video(
             })
 
         resp = client.responses.create(
-            model=VISION_MODEL,
+            **response_options(VISION_MODEL),
             input=[
                 {
                     "role": "system",
@@ -3273,7 +3274,7 @@ def meme_rank_batch(
 
     try:
         resp = client.responses.create(
-            model=use_model,
+            **response_options(use_model),
             input=[
                 {"role": "system", "content": "Верни только валидный JSON без пояснений."},
                 {"role": "user", "content": user_content},
@@ -3388,7 +3389,7 @@ def _web_search_fallback(query: str) -> str:
 def _expert_refine_answer(hypothesis: str, web_text: str) -> str:
     try:
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
             input=[
                 {
                     "role": "system",
@@ -3475,7 +3476,7 @@ def _generate_quotes_batch_ru(n: int = 60) -> list[dict]:
             "Все цитаты только на русском. Без пояснений."
         )
         resp = client.responses.create(
-            model=DIALOG_MODEL,
+            **response_options(DIALOG_MODEL),
             input=[
                 {"role": "system", "content": "Верни только валидный JSON."},
                 {"role": "user", "content": prompt},

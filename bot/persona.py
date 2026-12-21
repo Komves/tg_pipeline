@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import os
 import random
@@ -389,7 +390,7 @@ def _call_llm(system_prompt: str, user_text: str, model_env: str) -> str:
         return ""
     client = OpenAI()
     resp = client.responses.create(
-        model=os.getenv(model_env, "gpt-4o-mini"),
+        **response_options(os.getenv(model_env, "gpt-6-luna")),
         input=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_text},

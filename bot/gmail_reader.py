@@ -4,6 +4,7 @@ Used by both the scheduled Gmail poll and the manual "проверь почту"
 Unlike Gmail's snippet, the actual MIME body is read and summarized end-to-end.
 """
 from __future__ import annotations
+from vesya_models import response_options
 
 import asyncio
 import base64
@@ -341,7 +342,7 @@ _SUMMARY_SYSTEM = (
 
 def _model_summary(client, text: str, subject: str, system: str) -> str:
     r = client.responses.create(
-        model=os.getenv("V_GMAIL_SUMMARY_MODEL") or os.getenv("V_DIALOG_MODEL", "gpt-4o-mini"),
+        **response_options(os.getenv("V_GMAIL_SUMMARY_MODEL") or os.getenv("V_DIALOG_MODEL", "gpt-6-luna")),
         input=[
             {"role": "system", "content": system},
             {"role": "user", "content": f"Тема: {subject}\n\nПолный текст или фрагмент письма:\n{text}"},

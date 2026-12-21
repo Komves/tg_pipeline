@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import json
 import os
@@ -12,7 +13,7 @@ from .parser import compact
 
 
 BRAVE_SEARCH_API_KEY = (os.getenv("BRAVE_SEARCH_API_KEY") or "").strip()
-MODEL = os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini")
+MODEL = os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")
 
 
 def _search_web(query: str, count: int = 8) -> List[Dict[str, str]]:
@@ -270,7 +271,7 @@ def _resolve_identity(
 ) -> Dict[str, Any]:
 
     resp = client.responses.create(
-        model=MODEL,
+        **response_options(MODEL),
         input=[
             {
                 "role": "system",
@@ -346,7 +347,7 @@ def _build_comparison_report(
     client = OpenAI()
 
     resp = client.responses.create(
-        model=MODEL,
+        **response_options(MODEL),
         input=[
             {
                 "role": "system",
@@ -581,7 +582,7 @@ def build_general_object_report(
 
     if report_mode in {"translate", "summary", "opinion", "explain"}:
         resp = client.responses.create(
-            model=MODEL,
+            **response_options(MODEL),
             input=[
                 {
                     "role": "system",
@@ -622,7 +623,7 @@ def build_general_object_report(
         )    
 
     resp = client.responses.create(
-        model=MODEL,
+        **response_options(MODEL),
         input=[
             {
                 "role": "system",

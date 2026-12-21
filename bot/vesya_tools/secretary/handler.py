@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import chat_options
 
 import re
 import os
@@ -486,7 +487,7 @@ def _gpt_analyze_chain(chain, actor):
     client = openai.OpenAI()
 
     resp = client.chat.completions.create(
-        model="gpt-4o-mini",
+        **chat_options(os.getenv("V_SECRETARY_MODEL", "gpt-6-luna")),
         messages=[
             {
                 "role": "system",
@@ -942,7 +943,7 @@ def _gpt_make_tasks(emails, project_name, period_text):
     print("=== GPT INPUT ===", json.dumps(payload, ensure_ascii=False)[:2000], flush=True)
 
     resp = client.chat.completions.create(
-        model="gpt-4o-mini",
+        **chat_options(os.getenv("V_SECRETARY_MODEL", "gpt-6-luna")),
         response_format={"type": "json_object"},
         messages=[
             {
@@ -1628,7 +1629,7 @@ async def gpt_summarize_chains(client, chains):
 """
 
     resp = await client.chat.completions.create(
-        model="gpt-4o-mini",
+        **chat_options(os.getenv("V_SECRETARY_MODEL", "gpt-6-luna")),
         messages=[{"role": "user", "content": prompt}],
         temperature=0.2
     )

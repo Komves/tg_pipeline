@@ -1,4 +1,5 @@
 from __future__ import annotations
+from vesya_models import response_options
 
 import json
 import os
@@ -198,7 +199,7 @@ def _describe_real_estate_image(img_bytes: bytes) -> str:
     client = OpenAI()
 
     resp = client.responses.create(
-        model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+        **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
         input=[
             {
                 "role": "system",
@@ -243,7 +244,7 @@ def _describe_general_object_image(img_bytes: bytes) -> str:
     client = OpenAI()
 
     resp = client.responses.create(
-        model=os.getenv("V_DIALOG_MODEL", "gpt-5.4-mini"),
+        **response_options(os.getenv("V_ANALYTICS_MODEL", "gpt-5.4-mini")),
         input=[
             {
                 "role": "system",
