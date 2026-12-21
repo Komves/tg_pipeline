@@ -1,5 +1,5 @@
 from __future__ import annotations
-from vesya_models import response_options
+from vesya_models import response_options, unwrap_dialog_reply
 
 import os
 import random
@@ -147,7 +147,7 @@ def postprocess_text(reply: str, user_text: str = "") -> str:
     - if user хамит/матерится -> почти всегда добавляем 1 матерный маркер, если ответ слишком “чистый”
     """
     allow_swear = not NO_SWEAR_RE.search(user_text or "")
-    out = _force_feminine(reply or "")
+    out = _force_feminine(unwrap_dialog_reply(reply))
 
     force = _should_force_swear(user_text, allow_swear)
     if force:
@@ -155,7 +155,7 @@ def postprocess_text(reply: str, user_text: str = "") -> str:
         if not has_swear:
             out = _maybe_swear(out, allow=True, force=True)
     allow_swear = not NO_SWEAR_RE.search(user_text or "")
-    out = _force_feminine(reply or "")
+    out = _force_feminine(unwrap_dialog_reply(reply))
 
     force = _should_force_swear(user_text, allow_swear)
     if force:
@@ -396,7 +396,7 @@ def _call_llm(system_prompt: str, user_text: str, model_env: str) -> str:
             {"role": "user", "content": user_text},
         ],
     )
-    return (getattr(resp, "output_text", "") or "").strip()
+    return unwrap_dialog_reply(getattr(resp, "output_text", "") or "")
 
 # =========================
 # ANSWERS

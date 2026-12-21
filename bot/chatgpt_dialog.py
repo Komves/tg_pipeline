@@ -1,5 +1,5 @@
 from __future__ import annotations
-from vesya_models import response_options
+from vesya_models import response_options, unwrap_dialog_reply
 
 import base64
 import json
@@ -63,6 +63,9 @@ class DialogDecision:
     intent: str  # chat | news | content | youtube_search | web_search | research_count | research_aggregate | research_clarify | end
     reply: str
     query: str = ""
+
+    def __post_init__(self) -> None:
+        self.reply = unwrap_dialog_reply(self.reply)
 # =============================================================================
 # IN-MEM DIALOG SESSIONS (used for "active" mode after name / photo)
 # =============================================================================
@@ -403,7 +406,7 @@ def add_assistant(chat_id: int, user_id: int, text: str) -> None:
     s = _sessions[(int(chat_id), int(user_id))]
     s.history.append({
         "role": "assistant",
-        "content": text or "",
+        "content": unwrap_dialog_reply(text),
     })
 
 def _set_pending_content(
@@ -1236,7 +1239,7 @@ def classify_beauty_followup(user_text: str) -> bool:
         return False
 
 def _sanitize_reply(text: str) -> str:
-    t = (text or "").strip()
+    t = unwrap_dialog_reply(text)
     if not t:
         return ""
     t = re.sub(r"```(?:json)?", "", t, flags=re.I).strip()
@@ -1505,7 +1508,7 @@ def decide(chat_id: int, user_id: int, user_text: str) -> DialogDecision:
     if route:
         r_intent = (route.get("intent") or "chat").strip().lower()
         semantic_query = str(route.get("query") or "").strip()
-        semantic_reply = str(route.get("reply") or "").strip()
+        semantic_reply = unwrap_dialog_reply(str(route.get("reply") or ""))
         semantic_action = str(route.get("action") or "").strip().lower()
         semantic_object = str(route.get("object") or "").strip()
 
