@@ -798,7 +798,7 @@ ELEVENLABS_VOICE_ID = os.getenv(
     "EXAVITQu4vr4xnSDxMaL",
 )
 
-VOICE_REPLY_MODE = os.getenv("V_VOICE_REPLY_MODE", "text").strip().lower()
+VOICE_REPLY_MODE = os.getenv("V_VOICE_REPLY_MODE", "voice").strip().lower()
 
 # optional: restrict to one chat
 _CHAT_ID_ENV = (os.getenv("CHAT_ID") or "").strip()
@@ -2553,7 +2553,7 @@ async def _try_universal_message_layer(
     if route == "topic_followup" and topic and not object_text:
         dd = chatgpt_dialog.continue_topic_discussion(user_text, topic)
         if dd and (dd.reply or "").strip():
-            await _answer_long(message, dd.reply)
+            await _send_reply_for_event(message, dd.reply, event_type=event_type)
             return True
 
     if route == "translate_factcheck":
@@ -2594,7 +2594,7 @@ async def _try_universal_message_layer(
         )
 
     if dd and (dd.reply or "").strip():
-        await _answer_long(message, dd.reply)
+        await _send_reply_for_event(message, dd.reply, event_type=event_type)
 
         _remember_topic(
             chat_id,
@@ -2824,6 +2824,7 @@ async def _send_reply_for_event(message: Message, reply: str, *, event_type: str
         return
 
     if event_type == "voice" and VOICE_REPLY_MODE == "voice":
+        print("[voice] reply_mode=voice; synthesizing", flush=True)
         audio = await asyncio.to_thread(_tts_to_ogg_bytes, r)
 
         if audio:
@@ -2834,6 +2835,9 @@ async def _send_reply_for_event(message: Message, reply: str, *, event_type: str
                     FSInputFile(tmp_path),
                     caption=None,
                 )
+                if len(r) > 900:
+                    await _answer_long(message, r)
+                print("[voice] audio reply sent", flush=True)
                 return
             finally:
                 try:
@@ -2842,6 +2846,7 @@ async def _send_reply_for_event(message: Message, reply: str, *, event_type: str
                     pass
 
         # fallback если TTS не сработал
+        print("[voice] audio unavailable; text fallback", flush=True)
         await _answer_long(message, r)
         return
 
@@ -5338,7 +5343,7 @@ async def _handle_normalized_text_pipeline(message: Message, text: str, *, event
     addressed_body = re.sub(r"\s+", " ", addressed_body).strip(" ?!.,:;")
 
     if not addressed_body:
-        await message.answer("Я тут. Что нужно?")
+        await _send_reply_for_event(message, "Я тут. Что нужно?", event_type=event_type)
         return
 
     if re.search(
@@ -5448,7 +5453,7 @@ async def _handle_normalized_text_pipeline(message: Message, text: str, *, event
         )
 
         if translated:
-            await _answer_long(message, translated)
+            await _send_reply_for_event(message, translated, event_type=event_type)
         else:
             await message.answer("Перевод не вышел.")
         return
@@ -5512,7 +5517,7 @@ async def _handle_text_core(message: Message, dialog_text: str, *, event_type: s
             translated = (translated or "").strip()
 
             if translated:
-                await _answer_long(message, translated)
+                await _send_reply_for_event(message, translated, event_type=event_type)
             else:
                 await message.answer("перевести не вышло. Роскошно, конечно.")
             return
@@ -5579,9 +5584,8 @@ async def _handle_text_core(message: Message, dialog_text: str, *, event_type: s
     intent = (decision.intent or "chat").strip().lower()
     reply = (decision.reply or "").strip()
 
+    # Give spoken acknowledgements for spoken requests; keep links/files as text.
     reply_event_type = event_type
-    if event_type == "voice" and intent != "chat":
-        reply_event_type = "text"
 
     _record_memory_event(
         message,
@@ -5935,7 +5939,7 @@ async def vesya_handler(message: Message) -> None:
         _save_private_users(users)
 
     event_key = (int(message.chat.id), int(message.message_id))
-    incoming_event_type = "voice" if event_key in VOICE_TEXT_MSG_IDS else "text"
+    incoming_event_type = "voice" if (getattr(message, "voice", None) or event_key in VOICE_TEXT_MSG_IDS) else "text"
 
     for kk, ts in list(VOICE_TEXT_MSG_IDS.items()):
         if now - ts > 60:
@@ -5990,7 +5994,7 @@ async def vesya_handler(message: Message) -> None:
     addressed_body = re.sub(r"\s+", " ", addressed_body).strip(" ?!.,:;")
 
     if not addressed_body:
-        await message.answer("Я тут. Что нужно?")
+        await _send_reply_for_event(message, "Я тут. Что нужно?", event_type=incoming_event_type)
         return
 
     if re.search(
@@ -6189,7 +6193,7 @@ async def vesya_handler(message: Message) -> None:
         )
 
         if translated:
-            await _answer_long(message, translated)
+            await _send_reply_for_event(message, translated, event_type=incoming_event_type)
         else:
             await message.answer("Перевод не вышел.")
         return
