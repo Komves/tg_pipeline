@@ -61,7 +61,8 @@ jobs:
           if (!(Test-Path $iscc)) { throw 'Inno Setup 6 compiler not found' }
           $ver = (Get-Item $iscc).VersionInfo.FileVersion
           Write-Host "Inno compiler version: $ver"
-          if ($ver -notmatch '^6[.]2[.]2([.]|$)') { throw 'Unexpected Inno Setup compiler version' }
+          $installed = choco list --exact innosetup --limit-output
+          if (($installed -join "`n") -notmatch 'InnoSetup[|]6[.]2[.]2') { throw 'Pinned Chocolatey package version not installed' }
 
       - name: Generate genuine Windows ICO from approved GPT artwork
         shell: pwsh
